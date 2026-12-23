@@ -284,8 +284,6 @@ def fetch_three_routes(
             (-1.0, 0.15, 0.50),
             (1.0, 0.26, 0.40),
             (-1.0, 0.26, 0.60),
-            (1.0, 0.36, 0.50),
-            (-1.0, 0.36, 0.50),
         ]
         via_candidates: list[tuple[float, float, str]] = []
         seen_via: set[str] = set()
@@ -305,7 +303,7 @@ def fetch_three_routes(
 
         base_miles = routes[0].distance_miles
         relaxed_pool: list[RawRoute] = []
-        with ThreadPoolExecutor(max_workers=3) as executor:
+        with ThreadPoolExecutor(max_workers=4) as executor:
             futures = [
                 executor.submit(
                     _fetch_via_candidate,

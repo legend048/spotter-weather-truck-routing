@@ -21,7 +21,7 @@ from weather_routing.services.risk import (
 )
 from weather_routing.services.weather import fetch_weather_grid, quantize_coord
 
-MAX_CORRIDOR_GRID_POINTS = 140
+MAX_CORRIDOR_GRID_POINTS = 80
 HEATMAP_HOURS = 49  # 0..48 hours inclusive
 
 

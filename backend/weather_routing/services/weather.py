@@ -10,7 +10,7 @@ from weather_routing.services.exceptions import ExternalServiceError
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 WEATHER_CACHE_TTL = 1800
 GRID_STEP_DEG = 0.25
-CHUNK_SIZE = 70
+CHUNK_SIZE = 80
 REQUEST_HEADERS = {"User-Agent": "SpotterWeatherTruckRouting/1.0"}
 
 _session = requests.Session()

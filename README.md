@@ -2,6 +2,9 @@
 
 Full-stack React + Django web app that helps truck drivers choose the safest route among 3 options based on checkpoint ETA weather forecasts, load weight, and travel time.
 
+- **Live App**: https://spotter-weather-truck-routing-ebon.vercel.app
+- **Backend API**: https://spotter-weather-routing-api-mocha.vercel.app/api/health/
+
 ## Stack
 - **Backend**: Django 6.1.4, Django REST Framework 3.18.3, `django-cors-headers`, OSRM routing, Open-Meteo batch hourly weather forecasts, offline US Census/GeoNames geocoder (`backend/data/us_places.json`)
 - **Frontend**: React 19, TypeScript, Vite, MapLibre GL JS (WebGL dark basemap + heatmap + risk-segmented polylines), Lucide icons
