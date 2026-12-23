@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+db.sqlite3
+db.sqlite3-journal
+.ruff_cache/
+node_modules/
+frontend/dist/
+.vercel/
+.env
+.env.local
+.vscode/
+.idea/
