@@ -40,12 +40,19 @@ export interface SegmentFeature {
   };
 }
 
+export interface PlaceSuggestion {
+  label: string;
+  lat: number;
+  lon: number;
+}
+
 export interface RouteOption {
   id: string;
   name: string;
   corridor_label: string;
   is_recommended: boolean;
   rank: number;
+  tags: string[];
   distance_miles: number;
   duration_hours: number;
   arrival_time_utc: string;
@@ -80,6 +87,7 @@ export interface AnalysisResponse {
   sample_interval_miles: number;
   recommended_route_id: string;
   recommendation_reason: string;
+  travel_not_advised: boolean;
   routes: RouteOption[];
   heatmap: {
     hours_count: number;

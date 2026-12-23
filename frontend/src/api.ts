@@ -1,4 +1,4 @@
-import { AnalysisResponse, RouteFormValues } from "./types";
+import { AnalysisResponse, PlaceSuggestion, RouteFormValues } from "./types";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 
@@ -24,6 +24,15 @@ export async function analyzeTruckRoutes(values: RouteFormValues): Promise<Analy
     throw new Error(payload?.error || "Failed to analyze truck routes.");
   }
   return payload as AnalysisResponse;
+}
+
+export async function fetchPlaceSuggestions(query: string): Promise<PlaceSuggestion[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  const resp = await fetch(`${API_BASE}/api/geocode/?q=${encodeURIComponent(q)}&limit=6`);
+  if (!resp.ok) return [];
+  const data = await resp.json();
+  return Array.isArray(data?.results) ? (data.results as PlaceSuggestion[]) : [];
 }
 
 export function formatUtcShort(iso: string): string {

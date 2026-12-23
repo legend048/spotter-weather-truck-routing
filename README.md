@@ -44,8 +44,9 @@ Load escalations:
 4. Shortest travel time (heavy truck capped at 65 mph average)
 
 ## Performance Design
-- **Guaranteed 3 routes**: calls OSRM with `alternatives=3`; when fewer than 3 routes come back, generates perpendicular via-waypoints snapped to dry-land US towns in `us_places.json` and fetches in parallel.
-- **Batched weather grid**: quantizes all checkpoints plus lateral corridor points (`+-22 mi`) onto a `0.25°` grid, caches per cell for 30 minutes, and fetches Open-Meteo in parallel batches of 70 coordinates.
+- **Instant offline autocomplete (`GET /api/geocode/?q=`)**: searches 39,831 US Census/GeoNames places in memory with `< 2 ms` latency and zero external API quota.
+- **Guaranteed 3 routes**: calls OSRM with `alternatives=3`; when fewer than 3 routes come back, generates perpendicular via-waypoints snapped to dry-land US towns in `us_places.json` (preferring detours `<= 1.65x` the primary route distance) and fetches in parallel.
+- **Batched weather grid**: quantizes all checkpoints plus lateral corridor points (`+-22 mi`) onto a `0.25°` grid, caches per cell for 30 minutes, sums `rain + showers` for convective thunderstorm precipitation, and fetches Open-Meteo in parallel batches of 70 coordinates.
 - **60 FPS forecast scrubbing**: returns all 49 hourly frames (`0–48h`) in the initial response and updates the MapLibre GL WebGL `heatmap` layer in place via `source.setData(...)`.
 
 ## Verification

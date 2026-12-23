@@ -240,10 +240,21 @@ def analyze_truck_routes(
         )
 
     routes_out.sort(key=route_sort_key)
+    fastest_id = min(routes_out, key=lambda r: r["duration_hours"])["id"]
+    shortest_id = min(routes_out, key=lambda r: r["distance_miles"])["id"]
     for rank, r_item in enumerate(routes_out, start=1):
         r_item["rank"] = rank
         r_item["is_recommended"] = rank == 1
+        tags: list[str] = []
+        if r_item["is_recommended"]:
+            tags.append("Recommended")
+        if r_item["id"] == fastest_id:
+            tags.append("Fastest")
+        if r_item["id"] == shortest_id:
+            tags.append("Shortest")
+        r_item["tags"] = tags
 
+    travel_not_advised = bool(routes_out[0]["risk_summary"]["has_no_travel"])
     reason = build_recommendation_reason(routes_out[0], routes_out[1:])
 
     # Build compact 0..48h heatmap arrays for smooth 60 FPS WebGL scrubbing.
@@ -297,6 +308,7 @@ def analyze_truck_routes(
         "sample_interval_miles": sample_interval_miles,
         "recommended_route_id": routes_out[0]["id"],
         "recommendation_reason": reason,
+        "travel_not_advised": travel_not_advised,
         "routes": routes_out,
         "heatmap": {
             "hours_count": HEATMAP_HOURS,

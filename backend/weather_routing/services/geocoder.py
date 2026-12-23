@@ -192,6 +192,91 @@ def nearest_us_place(
     return chosen[0], chosen[1], f"{chosen[2]}, {chosen[3]}"
 
 
+_MAJOR_FREIGHT_HUBS: frozenset[str] = frozenset(
+    {
+        "new york, ny",
+        "los angeles, ca",
+        "chicago, il",
+        "houston, tx",
+        "phoenix, az",
+        "philadelphia, pa",
+        "san antonio, tx",
+        "san diego, ca",
+        "dallas, tx",
+        "austin, tx",
+        "jacksonville, fl",
+        "fort worth, tx",
+        "columbus, oh",
+        "charlotte, nc",
+        "indianapolis, in",
+        "san francisco, ca",
+        "seattle, wa",
+        "denver, co",
+        "boston, ma",
+        "el paso, tx",
+        "detroit, mi",
+        "nashville, tn",
+        "memphis, tn",
+        "portland, or",
+        "oklahoma city, ok",
+        "las vegas, nv",
+        "louisville, ky",
+        "baltimore, md",
+        "milwaukee, wi",
+        "albuquerque, nm",
+        "tucson, az",
+        "fresno, ca",
+        "sacramento, ca",
+        "kansas city, mo",
+        "atlanta, ga",
+        "omaha, ne",
+        "miami, fl",
+        "minneapolis, mn",
+        "salt lake city, ut",
+        "buffalo, ny",
+        "boise, id",
+        "st. louis, mo",
+        "saint louis, mo",
+    }
+)
+
+
+def suggest_places(query: str, limit: int = 6) -> list[dict]:
+    """Return fast offline US place suggestions from the in-memory gazetteer."""
+    q = (query or "").strip().lower()
+    if len(q) < 2:
+        return []
+
+    city_q, has_comma, state_q = q.partition(",")
+    city_q = city_q.strip()
+    state_q = state_q.strip()
+    if not city_q:
+        return []
+
+    _, entries = _load_places()
+    matches: list[tuple[int, int, int, str, float, float]] = []
+    seen: set[str] = set()
+    for lat, lon, city_title, state_code in entries:
+        city_lower = city_title.lower()
+        if not city_lower.startswith(city_q):
+            continue
+        if has_comma and state_q and not state_code.lower().startswith(state_q):
+            continue
+        label = f"{city_title}, {state_code}"
+        if label in seen:
+            continue
+        seen.add(label)
+        exact_rank = 0 if city_lower == city_q else 1
+        hub_rank = 0 if label.lower() in _MAJOR_FREIGHT_HUBS else 1
+        matches.append((exact_rank, hub_rank, len(city_title), label, lat, lon))
+
+    matches.sort(key=lambda item: (item[0], item[1], item[2], item[3]))
+    return [
+        {"label": label, "lat": round(lat, 4), "lon": round(lon, 4)}
+        for _, _, _, label, lat, lon in matches[:limit]
+    ]
+
+
 def resolve_location(raw_query: str) -> ResolvedLocation:
     raw = (raw_query or "").strip()
     if not raw:

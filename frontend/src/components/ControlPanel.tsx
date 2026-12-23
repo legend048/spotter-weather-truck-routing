@@ -1,10 +1,13 @@
-import { Loader2, Navigation, Scale, Clock, Radar } from "lucide-react";
-import { RouteFormValues } from "../types";
+import { useEffect, useState } from "react";
+import { ArrowLeftRight, Loader2, Navigation, Scale, Clock, Radar } from "lucide-react";
+import { fetchPlaceSuggestions } from "../api";
+import { PlaceSuggestion, RouteFormValues } from "../types";
 
 interface ControlPanelProps {
   values: RouteFormValues;
   loading: boolean;
   onChange: (next: RouteFormValues) => void;
+  onChangeAndRun: (next: RouteFormValues) => void;
   onSubmit: () => void;
 }
 
@@ -15,39 +18,129 @@ const PRESET_CORRIDORS = [
   { label: "Minneapolis → Buffalo", origin: "Minneapolis, MN", destination: "Buffalo, NY" },
 ];
 
-const LOAD_PRESETS = [22000, 35000, 45000];
+const LOAD_PRESETS = [22000, 35000, 45000, 80000];
 const INTERVALS: (10 | 25 | 50)[] = [10, 25, 50];
 
-export function ControlPanel({ values, loading, onChange, onSubmit }: ControlPanelProps) {
+export function ControlPanel({
+  values,
+  loading,
+  onChange,
+  onChangeAndRun,
+  onSubmit,
+}: ControlPanelProps) {
+  const [activeField, setActiveField] = useState<"origin" | "destination" | null>(null);
+  const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
+
+  useEffect(() => {
+    if (!activeField) {
+      setSuggestions([]);
+      return;
+    }
+    const query = activeField === "origin" ? values.origin : values.destination;
+    if (query.trim().length < 2) {
+      setSuggestions([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void fetchPlaceSuggestions(query).then((res) => {
+        if (!cancelled) setSuggestions(res);
+      });
+    }, 120);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [activeField, values.origin, values.destination]);
+
+  const handlePickSuggestion = (label: string) => {
+    if (activeField === "origin") {
+      onChange({ ...values, origin: label });
+    } else if (activeField === "destination") {
+      onChange({ ...values, destination: label });
+    }
+    setSuggestions([]);
+    setActiveField(null);
+  };
+
+  const handleSwap = () => {
+    const next: RouteFormValues = {
+      ...values,
+      origin: values.destination,
+      destination: values.origin,
+    };
+    onChangeAndRun(next);
+  };
+
   return (
     <form
       className="panel-form"
       onSubmit={(e) => {
         e.preventDefault();
+        setActiveField(null);
+        setSuggestions([]);
         onSubmit();
       }}
     >
-      <div className="field-row">
-        <label>
-          <span>Origin</span>
-          <input
-            type="text"
-            value={values.origin}
-            onChange={(e) => onChange({ ...values, origin: e.target.value })}
-            placeholder="e.g. Denver, CO"
-            required
-          />
-        </label>
-        <label>
-          <span>Destination</span>
-          <input
-            type="text"
-            value={values.destination}
-            onChange={(e) => onChange({ ...values, destination: e.target.value })}
-            placeholder="e.g. Salt Lake City, UT"
-            required
-          />
-        </label>
+      <div className="field-row-swap">
+        <div className="autocomplete-wrap">
+          <label>
+            <span>Origin</span>
+            <input
+              type="text"
+              value={values.origin}
+              onFocus={() => setActiveField("origin")}
+              onBlur={() => window.setTimeout(() => setActiveField(null), 150)}
+              onChange={(e) => onChange({ ...values, origin: e.target.value })}
+              placeholder="e.g. Denver, CO"
+              autoComplete="off"
+              required
+            />
+          </label>
+          {activeField === "origin" && suggestions.length > 0 && (
+            <ul className="suggest-list">
+              {suggestions.map((s) => (
+                <li key={s.label} onMouseDown={() => handlePickSuggestion(s.label)}>
+                  {s.label}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <button
+          type="button"
+          className="swap-btn"
+          title="Swap origin and destination"
+          onClick={handleSwap}
+        >
+          <ArrowLeftRight size={14} />
+        </button>
+
+        <div className="autocomplete-wrap">
+          <label>
+            <span>Destination</span>
+            <input
+              type="text"
+              value={values.destination}
+              onFocus={() => setActiveField("destination")}
+              onBlur={() => window.setTimeout(() => setActiveField(null), 150)}
+              onChange={(e) => onChange({ ...values, destination: e.target.value })}
+              placeholder="e.g. Salt Lake City, UT"
+              autoComplete="off"
+              required
+            />
+          </label>
+          {activeField === "destination" && suggestions.length > 0 && (
+            <ul className="suggest-list">
+              {suggestions.map((s) => (
+                <li key={s.label} onMouseDown={() => handlePickSuggestion(s.label)}>
+                  {s.label}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
 
       <div className="chip-row">
@@ -57,7 +150,7 @@ export function ControlPanel({ values, loading, onChange, onSubmit }: ControlPan
             type="button"
             className="chip"
             onClick={() =>
-              onChange({
+              onChangeAndRun({
                 ...values,
                 origin: preset.origin,
                 destination: preset.destination,
@@ -108,7 +201,7 @@ export function ControlPanel({ values, loading, onChange, onSubmit }: ControlPan
                 key={iv}
                 type="button"
                 className={values.sampleIntervalMiles === iv ? "active" : ""}
-                onClick={() => onChange({ ...values, sampleIntervalMiles: iv })}
+                onClick={() => onChangeAndRun({ ...values, sampleIntervalMiles: iv })}
               >
                 {iv} mi
               </button>
@@ -123,7 +216,7 @@ export function ControlPanel({ values, loading, onChange, onSubmit }: ControlPan
             key={wt}
             type="button"
             className={`chip ${values.loadWeightLbs === wt ? "chip-active" : ""}`}
-            onClick={() => onChange({ ...values, loadWeightLbs: wt })}
+            onClick={() => onChangeAndRun({ ...values, loadWeightLbs: wt })}
           >
             {(wt / 1000).toFixed(0)}k lb
           </button>

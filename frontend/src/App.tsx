@@ -81,6 +81,10 @@ export function App() {
           values={form}
           loading={loading}
           onChange={setForm}
+          onChangeAndRun={(next) => {
+            setForm(next);
+            void runAnalysis(next);
+          }}
           onSubmit={() => void runAnalysis(form)}
         />
 
@@ -96,6 +100,7 @@ export function App() {
               routes={analysis.routes}
               selectedRouteId={selectedRouteId}
               recommendationReason={analysis.recommendation_reason}
+              travelNotAdvised={analysis.travel_not_advised}
               activeTab={activeTab}
               selectedCheckpointIndex={selectedCheckpoint?.index ?? null}
               onSelectRoute={handleSelectRoute}

@@ -64,6 +64,7 @@ export function RouteMap({
   const mapRef = useRef<MapLibreMap | null>(null);
   const readyRef = useRef(false);
   const popupRef = useRef<Popup | null>(null);
+  const hoverPopupRef = useRef<Popup | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
   const callbacksRef = useRef({ onSelectRoute, onSelectCheckpoint, analysis, selectedRouteId });
   callbacksRef.current = { onSelectRoute, onSelectCheckpoint, analysis, selectedRouteId };
@@ -79,6 +80,7 @@ export function RouteMap({
       attributionControl: { compact: true },
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: "imperial" }), "bottom-left");
 
     map.on("load", () => {
       map.addSource("weather-heatmap-src", {
@@ -193,11 +195,47 @@ export function RouteMap({
         const cp = route?.checkpoints.find((c) => c.index === Number(props.index));
         if (cp) callbacksRef.current.onSelectCheckpoint(cp);
       });
-      map.on("mouseenter", "checkpoints-layer", () => {
+      map.on("mousemove", "checkpoints-layer", (e) => {
         map.getCanvas().style.cursor = "pointer";
+        const props = e.features?.[0]?.properties;
+        const { analysis: cur, selectedRouteId: rid } = callbacksRef.current;
+        if (!props || !cur) return;
+        const route = cur.routes.find((r) => r.id === rid) || cur.routes[0];
+        const cp = route?.checkpoints.find((c) => c.index === Number(props.index));
+        if (!cp) return;
+        const etaStr = new Date(cp.eta_utc).toLocaleString(undefined, {
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        const html = `
+          <div class="map-popup">
+            <div class="map-popup-head">
+              <strong>Mile ${cp.mile_marker.toFixed(0)}</strong>
+              <span style="color:${cp.risk_color};font-weight:700">${cp.risk_label}</span>
+            </div>
+            <div class="map-popup-sub">ETA: ${etaStr}</div>
+            <div class="map-popup-grid">
+              <span>Wind: ${cp.wind_mph} mph</span>
+              <span>Rain: ${cp.rain_in_hr.toFixed(2)} in/h</span>
+              <span>Snow: ${cp.snow_in_hr.toFixed(2)} in/h</span>
+              <span>Temp: ${cp.temp_f.toFixed(0)} °F</span>
+            </div>
+          </div>
+        `;
+        if (!hoverPopupRef.current) {
+          hoverPopupRef.current = new maplibregl.Popup({
+            offset: 10,
+            closeButton: false,
+            closeOnClick: false,
+          });
+        }
+        hoverPopupRef.current.setLngLat([cp.lon, cp.lat]).setHTML(html).addTo(map);
       });
       map.on("mouseleave", "checkpoints-layer", () => {
         map.getCanvas().style.cursor = "";
+        hoverPopupRef.current?.remove();
       });
 
       readyRef.current = true;
@@ -210,6 +248,7 @@ export function RouteMap({
       markersRef.current.forEach((m) => m.remove());
       markersRef.current = [];
       popupRef.current?.remove();
+      hoverPopupRef.current?.remove();
       map.remove();
       mapRef.current = null;
       readyRef.current = false;

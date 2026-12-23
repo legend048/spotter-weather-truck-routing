@@ -74,7 +74,9 @@ def _parse_open_meteo_response(payload: dict | list) -> list[HourlyWeatherSeries
         times = list(hourly.get("time") or [])
         n = len(times)
         wind = _coerce_float_list(hourly.get("wind_speed_10m"), n, 0.0)
-        rain = _coerce_float_list(hourly.get("rain"), n, 0.0)
+        rain_vals = _coerce_float_list(hourly.get("rain"), n, 0.0)
+        shower_vals = _coerce_float_list(hourly.get("showers"), n, 0.0)
+        rain = [r + sh for r, sh in zip(rain_vals, shower_vals, strict=True)]
         snow = _coerce_float_list(hourly.get("snowfall"), n, 0.0)
         temp_c = _coerce_float_list(hourly.get("temperature_2m"), n, 15.0)
         temp_f = [c * 9.0 / 5.0 + 32.0 for c in temp_c]
@@ -100,7 +102,7 @@ def _fetch_chunk(
     params = {
         "latitude": lats,
         "longitude": lons,
-        "hourly": "wind_speed_10m,rain,snowfall,temperature_2m",
+        "hourly": "wind_speed_10m,rain,showers,snowfall,temperature_2m",
         "wind_speed_unit": "mph",
         "precipitation_unit": "inch",
         "past_days": "1",

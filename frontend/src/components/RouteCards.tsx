@@ -6,6 +6,7 @@ interface RouteCardsProps {
   routes: RouteOption[];
   selectedRouteId: string;
   recommendationReason: string;
+  travelNotAdvised: boolean;
   activeTab: "routes" | "checkpoints";
   selectedCheckpointIndex: number | null;
   onSelectRoute: (routeId: string) => void;
@@ -17,6 +18,7 @@ export function RouteCards({
   routes,
   selectedRouteId,
   recommendationReason,
+  travelNotAdvised,
   activeTab,
   selectedCheckpointIndex,
   onSelectRoute,
@@ -27,6 +29,13 @@ export function RouteCards({
 
   return (
     <div className="results-section">
+      {travelNotAdvised && (
+        <div className="travel-not-advised-banner">
+          <AlertTriangle size={16} />
+          <span>Travel Not Advised: All 3 corridors encounter No Travel weather conditions.</span>
+        </div>
+      )}
+
       <div className="reason-banner">
         <CheckCircle2 size={15} className="reason-icon" />
         <span>{recommendationReason}</span>
@@ -62,9 +71,18 @@ export function RouteCards({
               >
                 <div className="route-card-top">
                   <div className="route-title">
-                    <span className={`rank-pill ${route.is_recommended ? "rank-rec" : ""}`}>
-                      {route.is_recommended ? "#1 Recommended" : `#${route.rank}`}
-                    </span>
+                    <div className="tag-row">
+                      <span className={`rank-pill ${route.is_recommended ? "rank-rec" : ""}`}>
+                        {route.is_recommended ? "#1 Recommended" : `#${route.rank}`}
+                      </span>
+                      {route.tags
+                        ?.filter((t) => t !== "Recommended")
+                        .map((tag) => (
+                          <span key={tag} className="tag-pill">
+                            {tag}
+                          </span>
+                        ))}
+                    </div>
                     <span className="route-name">{route.name}</span>
                   </div>
                   <span

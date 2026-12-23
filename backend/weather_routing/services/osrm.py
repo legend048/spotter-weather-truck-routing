@@ -303,6 +303,7 @@ def fetch_three_routes(
                 seen_via.add(vlabel)
                 via_candidates.append((vlat, vlon, vlabel))
 
+        base_miles = routes[0].distance_miles
         relaxed_pool: list[RawRoute] = []
         with ThreadPoolExecutor(max_workers=3) as executor:
             futures = [
@@ -322,7 +323,12 @@ def fetch_three_routes(
                 cand = fut.result()
                 if cand is None:
                     continue
-                if len(routes) < 3 and _is_distinct_route(cand, routes, strict=True):
+                within_detour = cand.distance_miles <= max(base_miles * 1.65, base_miles + 10.0)
+                if (
+                    len(routes) < 3
+                    and within_detour
+                    and _is_distinct_route(cand, routes, strict=True)
+                ):
                     routes.append(cand)
                 else:
                     relaxed_pool.append(cand)

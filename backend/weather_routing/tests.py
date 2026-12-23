@@ -106,7 +106,8 @@ class WeatherAndOSRMTests(TestCase):
             "hourly": {
                 "time": ["2026-12-24T00:00", "2026-12-24T01:00"],
                 "wind_speed_10m": [12.0, None],
-                "rain": [0.0, 0.25],
+                "rain": [0.1, 0.25],
+                "showers": [0.05, 0.15],
                 "snowfall": [0.0, 0.0],
                 "temperature_2m": [0.0, 10.0],
             }
@@ -114,6 +115,8 @@ class WeatherAndOSRMTests(TestCase):
         parsed_single = _parse_open_meteo_response(single)
         self.assertEqual(len(parsed_single), 1)
         self.assertEqual(parsed_single[0].wind_mph, [12.0, 0.0])
+        self.assertAlmostEqual(parsed_single[0].rain_in_hr[0], 0.15, places=4)
+        self.assertAlmostEqual(parsed_single[0].rain_in_hr[1], 0.40, places=4)
         self.assertAlmostEqual(parsed_single[0].temp_f[0], 32.0)
 
         parsed_multi = _parse_open_meteo_response([single, single])
@@ -149,6 +152,12 @@ class RouteAnalyzeAPITests(TestCase):
     def setUp(self) -> None:
         cache.clear()
         self.client = APIClient()
+
+    def test_geocode_autocomplete_returns_us_places(self) -> None:
+        resp = self.client.get("/api/geocode/", {"q": "Den"})
+        self.assertEqual(resp.status_code, 200)
+        labels = [item["label"] for item in resp.json()["results"]]
+        self.assertIn("Denver, CO", labels)
 
     def test_invalid_sample_interval_returns_400(self) -> None:
         resp = self.client.post(
@@ -203,5 +212,8 @@ class RouteAnalyzeAPITests(TestCase):
         data = resp.json()
         self.assertEqual(len(data["routes"]), 3)
         self.assertEqual(sum(1 for r in data["routes"] if r["is_recommended"]), 1)
+        self.assertIn("travel_not_advised", data)
+        self.assertFalse(data["travel_not_advised"])
+        self.assertIn("Recommended", data["routes"][0]["tags"])
         self.assertEqual(data["heatmap"]["hours_count"], 49)
         self.assertGreater(len(data["heatmap"]["points"]), 0)
