@@ -13,9 +13,9 @@ interface ControlPanelProps {
 
 const PRESET_CORRIDORS = [
   { label: "Denver → SLC", origin: "Denver, CO", destination: "Salt Lake City, UT" },
+  { label: "Portland → SF", origin: "Portland, OR", destination: "San Francisco, CA" },
   { label: "Seattle → Boise", origin: "Seattle, WA", destination: "Boise, ID" },
   { label: "Chicago → NYC", origin: "Chicago, IL", destination: "New York, NY" },
-  { label: "Minneapolis → Buffalo", origin: "Minneapolis, MN", destination: "Buffalo, NY" },
 ];
 
 const LOAD_PRESETS = [22000, 35000, 45000, 80000];

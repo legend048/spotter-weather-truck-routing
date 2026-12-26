@@ -113,46 +113,39 @@ def classify_weather_risk(
 def route_sort_key(route_dict: dict) -> tuple[float, float, float, float, float]:
     miles = route_dict["risk_summary"]["miles_by_risk"]
     return (
-        round(float(miles["No Travel"]), 2),
-        round(float(miles["Severe"]), 2),
-        round(float(miles["High"]), 2),
-        round(float(route_dict["risk_summary"]["average_risk_score"]), 4),
-        round(float(route_dict["duration_hours"]), 4),
+        round(float(miles["No Travel"]), 1),
+        round(float(miles["Severe"]), 1),
+        round(float(miles["High"]), 1),
+        round(float(route_dict["risk_summary"]["average_risk_score"]), 2),
+        round(float(route_dict["duration_hours"]), 2),
     )
 
 
 def build_recommendation_reason(best: dict, others: list[dict]) -> str:
-    b_miles = best["risk_summary"]["miles_by_risk"]
-    if b_miles["No Travel"] > 0:
+    b_nt, b_sev, b_hi, b_avg, _ = route_sort_key(best)
+    if b_nt > 0:
         return (
             f"All options hit No Travel conditions; {best['name']} minimizes exposure "
-            f"({b_miles['No Travel']:.1f} mi No Travel, {b_miles['Severe']:.1f} mi Severe)."
+            f"({b_nt:.1f} mi No Travel, {b_sev:.1f} mi Severe)."
         )
     if not others:
         return f"{best['name']} is recommended with {best['duration_hours']:.1f}h travel time."
 
     runner = others[0]
-    r_miles = runner["risk_summary"]["miles_by_risk"]
-    if r_miles["No Travel"] > b_miles["No Travel"]:
+    r_nt, r_sev, r_hi, r_avg, _ = route_sort_key(runner)
+    if r_nt > b_nt:
+        return f"Avoids {r_nt:.1f} mi of No Travel conditions present on {runner['name']}."
+    if r_sev > b_sev:
         return (
-            f"Avoids {r_miles['No Travel']:.1f} mi of No Travel conditions "
-            f"present on {runner['name']}."
+            f"Fewest Severe miles ({b_sev:.1f} mi vs {r_sev:.1f} mi on {runner['name']})."
         )
-    if r_miles["Severe"] > b_miles["Severe"]:
+    if r_hi > b_hi:
         return (
-            f"Fewest Severe miles ({b_miles['Severe']:.1f} mi vs {r_miles['Severe']:.1f} mi "
-            f"on {runner['name']})."
+            f"Fewest High-risk miles ({b_hi:.1f} mi vs {r_hi:.1f} mi on {runner['name']})."
         )
-    if r_miles["High"] > b_miles["High"]:
-        return (
-            f"Fewest High-risk miles ({b_miles['High']:.1f} mi vs {r_miles['High']:.1f} mi "
-            f"on {runner['name']})."
-        )
-    b_avg = best["risk_summary"]["average_risk_score"]
-    r_avg = runner["risk_summary"]["average_risk_score"]
-    if r_avg > b_avg + 0.01:
+    if r_avg > b_avg:
         return f"Lowest average weather risk ({b_avg:.2f} vs {r_avg:.2f} on {runner['name']})."
     return (
-        f"Equal weather risk across routes; {best['name']} is fastest "
+        f"Equal weather risk across top routes; {best['name']} is fastest "
         f"({best['duration_hours']:.1f}h vs {runner['duration_hours']:.1f}h on {runner['name']})."
     )

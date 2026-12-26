@@ -12,6 +12,7 @@ from weather_routing.services.risk import (
     RISK_MODERATE,
     RISK_NO_TRAVEL,
     RISK_SEVERE,
+    build_recommendation_reason,
     classify_rain_risk,
     classify_snow_risk,
     classify_weather_risk,
@@ -95,6 +96,40 @@ class RiskAndLoadRulesTests(TestCase):
             [r["name"] for r in routes],
             ["clean-faster", "clean-slower", "some-high", "fastest-severe", "no-travel"],
         )
+
+    def test_recommendation_reason_matches_sort_tiebreaker(self) -> None:
+        route_a = {
+            "name": "Via Baggs, WY",
+            "duration_hours": 10.58,
+            "risk_summary": {
+                "average_risk_score": 0.089,
+                "miles_by_risk": {
+                    "Low": 500.0,
+                    "Moderate": 62.3,
+                    "High": 0.0,
+                    "Severe": 0.0,
+                    "No Travel": 0.0,
+                },
+            },
+        }
+        route_b = {
+            "name": "Via Battlement Mesa, CO",
+            "duration_hours": 9.90,
+            "risk_summary": {
+                "average_risk_score": 0.094,
+                "miles_by_risk": {
+                    "Low": 480.0,
+                    "Moderate": 53.1,
+                    "High": 0.0,
+                    "Severe": 0.0,
+                    "No Travel": 0.0,
+                },
+            },
+        }
+        ranked = sorted([route_a, route_b], key=route_sort_key)
+        self.assertEqual(ranked[0]["name"], "Via Battlement Mesa, CO")
+        reason = build_recommendation_reason(ranked[0], ranked[1:])
+        self.assertIn("9.9h vs 10.6h", reason)
 
 
 class WeatherAndOSRMTests(TestCase):

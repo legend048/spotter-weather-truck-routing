@@ -302,6 +302,7 @@ def fetch_three_routes(
                 via_candidates.append((vlat, vlon, vlabel))
 
         base_miles = routes[0].distance_miles
+        base_hours = routes[0].duration_hours
         relaxed_pool: list[RawRoute] = []
         with ThreadPoolExecutor(max_workers=4) as executor:
             futures = [
@@ -321,7 +322,9 @@ def fetch_three_routes(
                 cand = fut.result()
                 if cand is None:
                     continue
-                within_detour = cand.distance_miles <= max(base_miles * 1.65, base_miles + 10.0)
+                within_detour = cand.distance_miles <= max(
+                    base_miles * 1.65, base_miles + 10.0
+                ) and cand.duration_hours <= max(base_hours * 1.65, base_hours + 1.0)
                 if (
                     len(routes) < 3
                     and within_detour

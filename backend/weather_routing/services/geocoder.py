@@ -175,6 +175,10 @@ def nearest_us_place(
             fallback_entry = (lat, lon, city, state)
         if d_sq >= best_dist_sq:
             continue
+        if exclude_points:
+            city_lower = city.lower()
+            if "island" in city_lower or "isle" in city_lower:
+                continue
         if exclude_points and min_sep_sq > 0.0:
             too_close = False
             for elat, elon in exclude_points:
