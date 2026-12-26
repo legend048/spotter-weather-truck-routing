@@ -66,8 +66,37 @@ export function RouteMap({
   const popupRef = useRef<Popup | null>(null);
   const hoverPopupRef = useRef<Popup | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
-  const callbacksRef = useRef({ onSelectRoute, onSelectCheckpoint, analysis, selectedRouteId });
-  callbacksRef.current = { onSelectRoute, onSelectCheckpoint, analysis, selectedRouteId };
+  const callbacksRef = useRef({
+    onSelectRoute,
+    onSelectCheckpoint,
+    analysis,
+    selectedRouteId,
+    hourOffset,
+    showHeatmap,
+    metric,
+  });
+  callbacksRef.current = {
+    onSelectRoute,
+    onSelectCheckpoint,
+    analysis,
+    selectedRouteId,
+    hourOffset,
+    showHeatmap,
+    metric,
+  };
+
+  const fitRouteBounds = (cur: AnalysisResponse | null, duration = 400) => {
+    const map = mapRef.current;
+    if (!map || !readyRef.current || !cur) return;
+    const bounds = new maplibregl.LngLatBounds();
+    cur.routes.forEach((r) => r.geometry.forEach((coord) => bounds.extend(coord)));
+    if (!bounds.isEmpty()) {
+      map.fitBounds(bounds, {
+        padding: { top: 65, bottom: 165, left: 65, right: 65 },
+        duration,
+      });
+    }
+  };
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -241,6 +270,7 @@ export function RouteMap({
       readyRef.current = true;
       updateRoutesAndMarkers();
       updateHeatmap();
+      fitRouteBounds(callbacksRef.current.analysis, 0);
     });
 
     mapRef.current = map;
@@ -258,18 +288,21 @@ export function RouteMap({
   const updateHeatmap = () => {
     const map = mapRef.current;
     if (!map || !readyRef.current) return;
+    const { analysis: cur, hourOffset: curHour, showHeatmap: curShow, metric: curMetric } =
+      callbacksRef.current;
     const src = map.getSource("weather-heatmap-src") as GeoJSONSource | undefined;
-    src?.setData(buildHeatmapGeoJson(analysis, hourOffset, metric));
+    src?.setData(buildHeatmapGeoJson(cur, curHour, curMetric));
     map.setLayoutProperty(
       "weather-heatmap-layer",
       "visibility",
-      showHeatmap ? "visible" : "none"
+      curShow ? "visible" : "none"
     );
   };
 
   const updateRoutesAndMarkers = () => {
     const map = mapRef.current;
     if (!map || !readyRef.current) return;
+    const { analysis: cur, selectedRouteId: curRouteId } = callbacksRef.current;
 
     markersRef.current.forEach((m) => m.remove());
     markersRef.current = [];
@@ -278,19 +311,18 @@ export function RouteMap({
     const activeSrc = map.getSource("active-route-src") as GeoJSONSource | undefined;
     const cpSrc = map.getSource("checkpoints-src") as GeoJSONSource | undefined;
 
-    if (!analysis) {
+    if (!cur) {
       inactiveSrc?.setData({ type: "FeatureCollection", features: [] });
       activeSrc?.setData({ type: "FeatureCollection", features: [] });
       cpSrc?.setData({ type: "FeatureCollection", features: [] });
       return;
     }
 
-    const activeRoute =
-      analysis.routes.find((r) => r.id === selectedRouteId) || analysis.routes[0];
+    const activeRoute = cur.routes.find((r) => r.id === curRouteId) || cur.routes[0];
 
     inactiveSrc?.setData({
       type: "FeatureCollection",
-      features: analysis.routes
+      features: cur.routes
         .filter((r) => r.id !== activeRoute.id)
         .map((r) => ({
           type: "Feature",
@@ -326,26 +358,17 @@ export function RouteMap({
 
     markersRef.current.push(
       new maplibregl.Marker({ element: mkPin("A", "map-pin-start") })
-        .setLngLat([analysis.origin.lon, analysis.origin.lat])
+        .setLngLat([cur.origin.lon, cur.origin.lat])
         .addTo(map),
       new maplibregl.Marker({ element: mkPin("B", "map-pin-end") })
-        .setLngLat([analysis.destination.lon, analysis.destination.lat])
+        .setLngLat([cur.destination.lon, cur.destination.lat])
         .addTo(map)
     );
   };
 
   useEffect(() => {
     updateRoutesAndMarkers();
-    if (analysis && mapRef.current && readyRef.current) {
-      const bounds = new maplibregl.LngLatBounds();
-      analysis.routes.forEach((r) => r.geometry.forEach((coord) => bounds.extend(coord)));
-      if (!bounds.isEmpty()) {
-        mapRef.current.fitBounds(bounds, {
-          padding: { top: 60, bottom: 130, left: 60, right: 60 },
-          duration: 550,
-        });
-      }
-    }
+    fitRouteBounds(analysis, 400);
   }, [analysis]);
 
   useEffect(() => {
